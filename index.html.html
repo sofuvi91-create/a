@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookShelf - 読書記録・管理アプリ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts: Inter & Noto Sans JP for crisp Japanese readability on mobile -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    /* Custom scrollbar for clean light theme */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f8fafc;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-600 selection:text-white text-base">
+
+  <!-- Header -->
+  <header class="border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center space-x-2.5 shrink-0">
+        <div class="bg-gradient-to-tr from-indigo-600 to-violet-500 p-2 rounded-xl shadow-md shadow-indigo-500/20">
+          <i class="fa-solid fa-book-bookmark text-white text-base sm:text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">BookShelf</h1>
+          <p class="text-xs text-slate-500 hidden md:block">スマート読書管理・記録アプリ</p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-2 sm:space-x-3">
+        <!-- View Switcher Tabs -->
+        <div class="bg-slate-100 p-1 rounded-xl flex items-center">
+          <button type="button" id="tabBookshelf" onclick="switchView('bookshelf')" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-sm transition-all">
+            <i class="fa-solid fa-book-bookmark mr-1"></i>本棚
+          </button>
+          <button type="button" id="tabCommunity" onclick="switchView('community')" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center">
+            <i class="fa-solid fa-comments mr-1"></i>読者広場
+            <span id="msgCountBadge" class="ml-1 px-1.5 py-0.5 text-[10px] bg-indigo-100 text-indigo-700 rounded-full font-bold">0</span>
+          </button>
+        </div>
+
+        <button type="button" onclick="openAddModal()" class="inline-flex items-center justify-center space-x-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm transition-all shadow-md shadow-indigo-600/20 active:scale-95 shrink-0">
+          <i class="fa-solid fa-plus"></i>
+          <span>本を追加</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    
+    <!-- ==================== 1. BOOKSHELF VIEW ==================== -->
+    <div id="bookshelfView" class="space-y-6 sm:space-y-8">
+      
+      <!-- Interactive Stats Buttons Section -->
+      <section class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+        <button type="button" id="statBtnAll" onclick="applyStatFilter('all')" class="text-left bg-white border-2 border-indigo-500 ring-2 ring-indigo-500/20 rounded-2xl p-4 flex items-center space-x-3 sm:space-x-4 shadow-sm hover:shadow-md hover:border-indigo-400 active:scale-[0.98] transition-all cursor-pointer">
+          <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl shrink-0">
+            <i class="fa-solid fa-book-open text-lg sm:text-xl"></i>
+          </div>
+          <div>
+            <p class="text-xs sm:text-sm text-slate-500 font-medium">登録総数</p>
+            <h3 id="statTotal" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">0</h3>
+          </div>
+        </button>
+
+        <button type="button" id="statBtnCompleted" onclick="applyStatFilter('completed')" class="text-left bg-white border-2 border-slate-200/80 rounded-2xl p-4 flex items-center space-x-3 sm:space-x-4 shadow-sm hover:shadow-md hover:border-emerald-400 active:scale-[0.98] transition-all cursor-pointer">
+          <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl shrink-0">
+            <i class="fa-solid fa-circle-check text-lg sm:text-xl"></i>
+          </div>
+          <div>
+            <p class="text-xs sm:text-sm text-slate-500 font-medium">読了</p>
+            <h3 id="statCompleted" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">0</h3>
+          </div>
+        </button>
+
+        <button type="button" id="statBtnReading" onclick="applyStatFilter('reading')" class="text-left bg-white border-2 border-slate-200/80 rounded-2xl p-4 flex items-center space-x-3 sm:space-x-4 shadow-sm hover:shadow-md hover:border-amber-400 active:scale-[0.98] transition-all cursor-pointer">
+          <div class="p-3 bg-amber-50 text-amber-600 rounded-xl shrink-0">
+            <i class="fa-solid fa-clock text-lg sm:text-xl"></i>
+          </div>
+          <div>
+            <p class="text-xs sm:text-sm text-slate-500 font-medium">読書中</p>
+            <h3 id="statReading" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">0</h3>
+          </div>
+        </button>
+
+        <button type="button" id="statBtnPages" onclick="applyStatFilter('pages')" class="text-left bg-white border-2 border-slate-200/80 rounded-2xl p-4 flex items-center space-x-3 sm:space-x-4 shadow-sm hover:shadow-md hover:border-violet-400 active:scale-[0.98] transition-all cursor-pointer">
+          <div class="p-3 bg-violet-50 text-violet-600 rounded-xl shrink-0">
+            <i class="fa-solid fa-file-lines text-lg sm:text-xl"></i>
+          </div>
+          <div>
+            <p class="text-xs sm:text-sm text-slate-500 font-medium">総ページ数</p>
+            <h3 id="statPages" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">0</h3>
+          </div>
+        </button>
+      </section>
+
+      <!-- Search & Filter Bar -->
+      <section class="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row gap-3 sm:gap-4 items-center justify-between shadow-sm">
+        <div class="relative w-full md:w-80">
+          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <i class="fa-solid fa-magnifying-glass text-sm"></i>
+          </span>
+          <input type="text" id="searchInput" oninput="filterBooks()" placeholder="タイトルや著者名で検索..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all">
+        </div>
+
+        <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 w-full md:w-auto justify-end">
+          <select id="statusFilter" onchange="filterBooks()" class="w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-700 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all">
+            <option value="all">すべてのステータス</option>
+            <option value="reading">読書中</option>
+            <option value="completed">読了</option>
+            <option value="wishlist">読みたい</option>
+          </select>
+
+          <select id="categoryFilter" onchange="filterBooks()" class="w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-700 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all">
+            <option value="all">すべてのカテゴリ</option>
+            <option value="小説・文学">小説・文学</option>
+            <option value="ビジネス・経済">ビジネス・経済</option>
+            <option value="技術・IT">技術・IT</option>
+            <option value="自己啓発">自己啓発</option>
+            <option value="歴史・科学">歴史・科学</option>
+            <option value="その他">その他</option>
+          </select>
+
+          <select id="sortOrder" onchange="filterBooks()" class="w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-700 font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition-all">
+            <option value="newest">新しい順</option>
+            <option value="oldest">古い順</option>
+            <option value="rating">評価が高い順</option>
+            <option value="pages">ページ数が多い順</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Books Grid Section -->
+      <section id="booksSection" class="scroll-mt-20">
+        <div id="booksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+          <!-- Dynamic Book Cards injected via JS -->
+        </div>
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden flex flex-col items-center justify-center py-16 text-center bg-white border border-slate-200/80 rounded-2xl">
+          <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center text-2xl mb-4">
+            <i class="fa-solid fa-book"></i>
+          </div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-700">本が見つかりません</h3>
+          <p class="text-sm text-slate-500 mt-1 px-4">検索条件を変えるか、右上の「本を追加」から登録してください。</p>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ==================== 2. READER COMMUNITY VIEW ==================== -->
+    <div id="communityView" class="hidden space-y-6">
+      <!-- Community Header Banner -->
+      <section class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-3xl p-5 sm:p-7 text-white shadow-lg shadow-indigo-500/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center space-x-2 bg-white/15 px-3 py-1 rounded-full text-xs font-medium backdrop-blur-sm">
+            <span id="syncStatusDot" class="w-2 h-2 bg-amber-300 rounded-full animate-pulse"></span>
+            <span id="syncStatusText">接続確認中...</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold">他の読者へおすすめ・感想を送ろう</h2>
+          <p class="text-xs sm:text-sm text-indigo-100 leading-relaxed">
+            今読んでいる本の感想や、他の読者へのメッセージをリアルタイムで共有できます。
+          </p>
+        </div>
+        <div class="bg-white/10 border border-white/20 rounded-2xl px-4 py-3 text-xs backdrop-blur-sm shrink-0">
+          <p class="text-indigo-200">あなたの読者ID</p>
+          <p id="displayUserId" class="font-mono font-semibold text-white mt-0.5 break-all">接続中...</p>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <!-- Post New Comment Form -->
+        <section class="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-sm lg:sticky lg:top-24">
+          <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-4 flex items-center">
+            <i class="fa-solid fa-paper-plane text-indigo-600 mr-2"></i>コメントを投稿する
+          </h3>
+          <form id="commentForm" onsubmit="postReaderComment(event)" class="space-y-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1.5">ニックネーム <span class="text-rose-500">*</span></label>
+              <input type="text" id="readerNickname" required maxlength="20" placeholder="例: 読書好きのネコ" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-base text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1.5">話題の本（任意）</label>
+              <div class="space-y-2">
+                <select id="myBookSelect" onchange="fillBookTitleFromSelect()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                  <option value="">自分の本棚から選ぶ（または下に入力）</option>
+                </select>
+                <input type="text" id="commentBookTitle" maxlength="50" placeholder="本のタイトルを入力..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-base text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1.5">他の読者へのメッセージ <span class="text-rose-500">*</span></label>
+              <textarea id="commentText" required rows="3" maxlength="300" placeholder="おすすめのポイントや、他の読者への感想を書いてみよう！" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-base text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 resize-none leading-relaxed"></textarea>
+            </div>
+
+            <button type="submit" id="submitCommentBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-xl text-base transition-all shadow-md shadow-indigo-600/20 active:scale-[0.98] flex items-center justify-center space-x-2">
+              <i class="fa-solid fa-comment-dots"></i>
+              <span>みんなに送信する</span>
+            </button>
+          </form>
+        </section>
+
+        <!-- Messages Feed from Other Readers -->
+        <section class="lg:col-span-2 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 flex items-center">
+              <i class="fa-solid fa-inbox text-indigo-600 mr-2"></i>他の読者からのメッセージ
+            </h3>
+            <span id="feedStatus" class="text-xs text-slate-500">最新順に表示中</span>
+          </div>
+
+          <div id="messagesList" class="space-y-3.5">
+            <!-- Dynamic Reader Messages injected here -->
+          </div>
+
+          <div id="emptyMessagesState" class="hidden bg-white border border-slate-200/80 rounded-3xl p-10 text-center space-y-2">
+            <div class="w-14 h-14 bg-indigo-50 text-indigo-500 rounded-2xl flex items-center justify-center mx-auto text-2xl mb-2">
+              <i class="fa-regular fa-comments"></i>
+            </div>
+            <h4 class="text-base font-bold text-slate-800">まだメッセージがありません</h4>
+            <p class="text-sm text-slate-500">最初のメッセージを投稿して、他の読者と交流しましょう！</p>
+          </div>
+        </section>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toastNotification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-sm font-medium px-5 py-3 rounded-2xl shadow-xl hidden items-center space-x-2 transition-all">
+    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toastMessage">送信しました</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white py-6 text-center text-xs sm:text-sm text-slate-500 mt-auto">
+    <p>&copy; 2026 BookShelf. All rights reserved.</p>
+  </footer>
+
+  <!-- Add / Edit Book Modal -->
+  <div id="bookModal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl transform transition-all">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h3 id="modalTitle" class="text-lg font-bold text-slate-900">新しい本を登録</h3>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700 p-2 rounded-xl transition-colors" aria-label="閉じる">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+      <form id="bookForm" onsubmit="saveBook(event)" class="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="bookId">
+        
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">タイトル <span class="text-rose-500">*</span></label>
+          <input type="text" id="bookTitle" required placeholder="例: 吾輩は猫である" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-base text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">著者名 <span class="text-rose-500">*</span></label>
+            <input type="text" id="bookAuthor" required placeholder="例: 夏目 漱石" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-base text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">カテゴリ</label>
+            <select id="bookCategory" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-base text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+              <option value="小説・文学">小説・文学</option>
+              <option value="ビジネス・経済">ビジネス・経済</option>
+              <option value="技術・IT">技術・IT</option>
+              <option value="自己啓発">自己啓発</option>
+              <option value="歴史・科学">歴史・科学</option>
+              <option value="その他">その他</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">ステータス</label>
+            <select id="bookStatus" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+              <option value="reading">読書中</option>
+              <option value="completed">読了</option>
+              <option value="wishlist">読みたい</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">評価 (1-5)</label>
+            <select id="bookRating" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+              <option value="5">⭐⭐⭐⭐⭐ (5)</option>
+              <option value="4">⭐⭐⭐⭐ (4)</option>
+              <option value="3">⭐⭐⭐ (3)</option>
+              <option value="2">⭐⭐ (2)</option>
+              <option value="1">⭐ (1)</option>
+              <option value="0">評価なし</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1.5">ページ数</label>
+            <input type="number" id="bookPages" min="1" value="250" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">読了日 / 登録日</label>
+          <input type="date" id="bookDate" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-base text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">感想・メモ</label>
+          <textarea id="bookReview" rows="3" placeholder="心に残ったフレーズや感想を記入..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-base text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 resize-none leading-relaxed"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-100">
+          <button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-xl text-sm sm:text-base font-medium text-slate-600 hover:bg-slate-100 transition-colors">キャンセル</button>
+          <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-2.5 rounded-xl text-sm sm:text-base transition-all shadow-md shadow-indigo-600/20">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Delete Confirmation Modal -->
+  <div id="deleteModal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-3xl w-full max-w-sm p-6 shadow-2xl text-center space-y-4">
+      <div class="w-12 h-12 bg-rose-50 text-rose-500 rounded-2xl flex items-center justify-center mx-auto text-xl">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+      <div>
+        <h3 class="text-lg font-bold text-slate-900">本を削除しますか？</h3>
+        <p class="text-sm text-slate-500 mt-1">この操作は取り消せません。</p>
+      </div>
+      <div class="flex items-center justify-center space-x-3 pt-2">
+        <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2.5 px-4 rounded-xl text-sm sm:text-base font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">キャンセル</button>
+        <button type="button" onclick="confirmDeleteBook()" class="flex-1 py-2.5 px-4 rounded-xl text-sm sm:text-base font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors shadow-md shadow-rose-600/20">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Logic (Bookshelf & State) -->
+  <script>
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    const defaultBooks = [
+      {
+        id: '1',
+        title: 'ソフィーの世界',
+        author: 'ヨースタイン・ガルーデル',
+        category: '小説・文学',
+        status: 'completed',
+        rating: 5,
+        pages: 450,
+        date: '2026-03-15',
+        review: '哲学の歴史を物語形式で学べる名著。ワクワクする展開！'
+      },
+      {
+        id: '2',
+        title: 'リーダブルコード',
+        author: 'Dustin Boswell',
+        category: '技術・IT',
+        status: 'reading',
+        rating: 5,
+        pages: 240,
+        date: '2026-04-01',
+        review: 'コードをより美しく、読みやすくするための実践的なテクニックが満載。'
+      },
+      {
+        id: '3',
+        title: 'FACTFULNESS',
+        author: 'ハンス・ロスリング',
+        category: 'ビジネス・経済',
+        status: 'wishlist',
+        rating: 0,
+        pages: 350,
+        date: '2026-04-05',
+        review: '世界をデータで正しく見る習慣を身につける本。'
+      }
+    ];
+
+    let books = [...defaultBooks];
+    let pendingDeleteId = null;
+
+    function loadBooks() {
+      try {
+        const stored = localStorage.getItem('bookshelf_data');
+        if (stored) {
+          books = JSON.parse(stored);
+        } else {
+          books = [...defaultBooks];
+          saveToStorage();
+        }
+      } catch (e) {
+        books = [...defaultBooks];
+      }
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem('bookshelf_data', JSON.stringify(books));
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+    }
+
+    function switchView(view) {
+      const bookshelfView = document.getElementById('bookshelfView');
+      const communityView = document.getElementById('communityView');
+      const tabBookshelf = document.getElementById('tabBookshelf');
+      const tabCommunity = document.getElementById('tabCommunity');
+
+      if (view === 'community') {
+        bookshelfView.classList.add('hidden');
+        communityView.classList.remove('hidden');
+
+        tabCommunity.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+        tabCommunity.classList.remove('text-slate-600');
+        tabBookshelf.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+        tabBookshelf.classList.add('text-slate-600');
+        populateBookSelect();
+      } else {
+        communityView.classList.add('hidden');
+        bookshelfView.classList.remove('hidden');
+
+        tabBookshelf.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+        tabBookshelf.classList.remove('text-slate-600');
+        tabCommunity.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+        tabCommunity.classList.add('text-slate-600');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function populateBookSelect() {
+      const select = document.getElementById('myBookSelect');
+      if (!select) return;
+      select.innerHTML = '<option value="">自分の本棚から選ぶ（または下に入力）</option>';
+      books.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b.title;
+        opt.textContent = `『${b.title}』 (${b.author})`;
+        select.appendChild(opt);
+      });
+    }
+
+    function fillBookTitleFromSelect() {
+      const select = document.getElementById('myBookSelect');
+      const input = document.getElementById('commentBookTitle');
+      if (select && input && select.value) {
+        input.value = select.value;
+      }
+    }
+
+    function commentOnBook(bookTitle) {
+      switchView('community');
+      const input = document.getElementById('commentBookTitle');
+      if (input) {
+        input.value = bookTitle;
+      }
+      const textInput = document.getElementById('commentText');
+      if (textInput) {
+        textInput.focus();
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toastNotification');
+      const toastMsg = document.getElementById('toastMessage');
+      if (!toast || !toastMsg) return;
+      toastMsg.innerText = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3000);
+    }
+
+    function updateStats() {
+      const total = books.length;
+      const completed = books.filter(b => b.status === 'completed').length;
+      const reading = books.filter(b => b.status === 'reading').length;
+      const totalPages = books.reduce((acc, curr) => acc + (Number(curr.pages) || 0), 0);
+
+      document.getElementById('statTotal').innerText = total;
+      document.getElementById('statCompleted').innerText = completed;
+      document.getElementById('statReading').innerText = reading;
+      document.getElementById('statPages').innerText = totalPages.toLocaleString();
+    }
+
+    function updateStatButtonStyles(status, sort) {
+      const btnAll = document.getElementById('statBtnAll');
+      const btnCompleted = document.getElementById('statBtnCompleted');
+      const btnReading = document.getElementById('statBtnReading');
+      const btnPages = document.getElementById('statBtnPages');
+
+      const buttons = [
+        { el: btnAll, activeClass: ['border-indigo-500', 'ring-2', 'ring-indigo-500/20'] },
+        { el: btnCompleted, activeClass: ['border-emerald-500', 'ring-2', 'ring-emerald-500/20'] },
+        { el: btnReading, activeClass: ['border-amber-500', 'ring-2', 'ring-amber-500/20'] },
+        { el: btnPages, activeClass: ['border-violet-500', 'ring-2', 'ring-violet-500/20'] }
+      ];
+
+      buttons.forEach(b => {
+        if (!b.el) return;
+        b.el.classList.remove(...b.activeClass);
+        b.el.classList.add('border-slate-200/80');
+      });
+
+      if (status === 'completed' && btnCompleted) {
+        btnCompleted.classList.remove('border-slate-200/80');
+        btnCompleted.classList.add('border-emerald-500', 'ring-2', 'ring-emerald-500/20');
+      } else if (status === 'reading' && btnReading) {
+        btnReading.classList.remove('border-slate-200/80');
+        btnReading.classList.add('border-amber-500', 'ring-2', 'ring-amber-500/20');
+      } else if (sort === 'pages' && status === 'all' && btnPages) {
+        btnPages.classList.remove('border-slate-200/80');
+        btnPages.classList.add('border-violet-500', 'ring-2', 'ring-violet-500/20');
+      } else if (status === 'all' && btnAll) {
+        btnAll.classList.remove('border-slate-200/80');
+        btnAll.classList.add('border-indigo-500', 'ring-2', 'ring-indigo-500/20');
+      }
+    }
+
+    function applyStatFilter(type) {
+      const statusSelect = document.getElementById('statusFilter');
+      const categorySelect = document.getElementById('categoryFilter');
+      const sortSelect = document.getElementById('sortOrder');
+      const searchInput = document.getElementById('searchInput');
+
+      searchInput.value = '';
+      categorySelect.value = 'all';
+
+      if (type === 'all') {
+        statusSelect.value = 'all';
+        sortSelect.value = 'newest';
+      } else if (type === 'completed') {
+        statusSelect.value = 'completed';
+      } else if (type === 'reading') {
+        statusSelect.value = 'reading';
+      } else if (type === 'pages') {
+        statusSelect.value = 'all';
+        sortSelect.value = 'pages';
+      }
+
+      filterBooks();
+
+      const booksSection = document.getElementById('booksSection');
+      if (booksSection) {
+        booksSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function filterBooks() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const status = document.getElementById('statusFilter').value;
+      const category = document.getElementById('categoryFilter').value;
+      const sort = document.getElementById('sortOrder').value;
+
+      updateStatButtonStyles(status, sort);
+
+      let filtered = books.filter(book => {
+        const matchesQuery = book.title.toLowerCase().includes(query) || book.author.toLowerCase().includes(query);
+        const matchesStatus = status === 'all' || book.status === status;
+        const matchesCategory = category === 'all' || book.category === category;
+        return matchesQuery && matchesStatus && matchesCategory;
+      });
+
+      filtered.sort((a, b) => {
+        if (sort === 'newest') return new Date(b.date || 0) - new Date(a.date || 0);
+        if (sort === 'oldest') return new Date(a.date || 0) - new Date(b.date || 0);
+        if (sort === 'rating') return Number(b.rating) - Number(a.rating);
+        if (sort === 'pages') return Number(b.pages) - Number(a.pages);
+        return 0;
+      });
+
+      renderBooks(filtered);
+      updateStats();
+    }
+
+    function renderBooks(list) {
+      const grid = document.getElementById('booksGrid');
+      const emptyState = document.getElementById('emptyState');
+      grid.innerHTML = '';
+
+      if (list.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      } else {
+        emptyState.classList.add('hidden');
+      }
+
+      list.forEach(book => {
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-slate-200/90 rounded-2xl overflow-hidden flex flex-col justify-between hover:border-indigo-300 transition-all shadow-sm hover:shadow-md group cursor-pointer';
+        
+        card.onclick = (e) => {
+          if (e.target.closest('button')) return;
+          editBook(book.id);
+        };
+
+        let statusBadge = '';
+        if (book.status === 'completed') {
+          statusBadge = '<span class="px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold rounded-full">読了</span>';
+        } else if (book.status === 'reading') {
+          statusBadge = '<span class="px-3 py-1 bg-amber-50 text-amber-700 border border-amber-200 text-xs sm:text-sm font-semibold rounded-full">読書中</span>';
+        } else {
+          statusBadge = '<span class="px-3 py-1 bg-violet-50 text-violet-700 border border-violet-200 text-xs sm:text-sm font-semibold rounded-full">読みたい</span>';
+        }
+
+        let stars = '';
+        const ratingNum = Number(book.rating) || 0;
+        for (let i = 0; i < 5; i++) {
+          stars += `<i class="fa-solid fa-star text-sm ${i < ratingNum ? 'text-amber-400' : 'text-slate-200'}"></i>`;
+        }
+
+        const safeTitle = escapeHtml(book.title);
+        const safeTitleAttr = safeTitle.replace(/'/g, "\\'");
+
+        card.innerHTML = `
+          <div class="p-5 flex flex-col space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-medium px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg">${escapeHtml(book.category)}</span>
+              ${statusBadge}
+            </div>
+            <div>
+              <h3 class="font-bold text-slate-900 text-lg leading-snug line-clamp-2 group-hover:text-indigo-600 transition-colors">${safeTitle}</h3>
+              <p class="text-sm text-slate-500 mt-1">${escapeHtml(book.author)}</p>
+            </div>
+            <div class="flex items-center space-x-1">${stars}</div>
+            ${book.review ? `<p class="text-sm text-slate-600 bg-slate-50 border border-slate-100 p-3 rounded-xl line-clamp-3 leading-relaxed">${escapeHtml(book.review)}</p>` : ''}
+          </div>
+          <div class="px-5 py-3 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm text-slate-500">
+            <span class="font-medium"><i class="fa-solid fa-file-lines mr-1.5 text-slate-400"></i>${book.pages || 0}ページ</span>
+            <div class="flex items-center space-x-1">
+              <button type="button" onclick="commentOnBook('${safeTitleAttr}')" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="この本についてコメントする" aria-label="コメントする">
+                <i class="fa-solid fa-comment-dots text-base"></i>
+              </button>
+              <button type="button" onclick="editBook('${book.id}')" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="編集" aria-label="編集">
+                <i class="fa-solid fa-pen-to-square text-base"></i>
+              </button>
+              <button type="button" onclick="requestDeleteBook('${book.id}')" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="削除" aria-label="削除">
+                <i class="fa-solid fa-trash-can text-base"></i>
+              </button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openAddModal() {
+      document.getElementById('modalTitle').innerText = '新しい本を登録';
+      document.getElementById('bookId').value = '';
+      document.getElementById('bookTitle').value = '';
+      document.getElementById('bookAuthor').value = '';
+      document.getElementById('bookCategory').value = '小説・文学';
+      document.getElementById('bookStatus').value = 'reading';
+      document.getElementById('bookRating').value = '5';
+      document.getElementById('bookPages').value = '250';
+      document.getElementById('bookDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('bookReview').value = '';
+      
+      const modal = document.getElementById('bookModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function editBook(id) {
+      const book = books.find(b => b.id === id);
+      if (!book) return;
+
+      document.getElementById('modalTitle').innerText = '本の情報を編集';
+      document.getElementById('bookId').value = book.id;
+      document.getElementById('bookTitle').value = book.title;
+      document.getElementById('bookAuthor').value = book.author;
+      document.getElementById('bookCategory').value = book.category;
+      document.getElementById('bookStatus').value = book.status;
+      document.getElementById('bookRating').value = book.rating;
+      document.getElementById('bookPages').value = book.pages;
+      document.getElementById('bookDate').value = book.date || new Date().toISOString().split('T')[0];
+      document.getElementById('bookReview').value = book.review || '';
+
+      const modal = document.getElementById('bookModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('bookModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveBook(e) {
+      e.preventDefault();
+      const id = document.getElementById('bookId').value;
+      const title = document.getElementById('bookTitle').value;
+      const author = document.getElementById('bookAuthor').value;
+      const category = document.getElementById('bookCategory').value;
+      const status = document.getElementById('bookStatus').value;
+      const rating = document.getElementById('bookRating').value;
+      const pages = document.getElementById('bookPages').value;
+      const date = document.getElementById('bookDate').value;
+      const review = document.getElementById('bookReview').value;
+
+      if (id) {
+        const index = books.findIndex(b => b.id === id);
+        if (index !== -1) {
+          books[index] = { id, title, author, category, status, rating, pages, date, review };
+        }
+      } else {
+        const newBook = {
+          id: '_' + Math.random().toString(36).substr(2, 9),
+          title,
+          author,
+          category,
+          status,
+          rating,
+          pages,
+          date,
+          review
+        };
+        books.unshift(newBook);
+      }
+
+      saveToStorage();
+      closeModal();
+      filterBooks();
+      populateBookSelect();
+      showToast('本を保存しました');
+    }
+
+    function requestDeleteBook(id) {
+      pendingDeleteId = id;
+      const modal = document.getElementById('deleteModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      const modal = document.getElementById('deleteModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmDeleteBook() {
+      if (pendingDeleteId) {
+        books = books.filter(b => b.id !== pendingDeleteId);
+        saveToStorage();
+        filterBooks();
+        populateBookSelect();
+        showToast('本を削除しました');
+      }
+      closeDeleteModal();
+    }
+
+    loadBooks();
+    filterBooks();
+    populateBookSelect();
+  </script>
+
+  <!-- Firebase SDK for Real-time Reader Community -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let unsubscribeMessages = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+    // ★ダウンロードして使う場合は、ここに自分のFirebase設定を貼り付けてください
+    const customFirebaseConfig = null;
+    /*
+    const customFirebaseConfig = {
+      apiKey: "あなたのAPIキー",
+      authDomain: "あなたのプロジェクト.firebaseapp.com",
+      projectId: "あなたのプロジェクトID",
+      storageBucket: "あなたのプロジェクト.appspot.com",
+      messagingSenderId: "送信者ID",
+      appId: "アプリID"
+    };
+    */
+
+    // サンプルメッセージ（初回表示・オフライン時のフォールバック用）
+    const sampleMessages = [
+      {
+        id: 'sample-1',
+        nickname: '本好きのハルカ',
+        bookTitle: 'ソフィーの世界',
+        text: '哲学って難しいイメージがありましたが、ミステリー仕立てで一気に読んでしまいました！皆さんは最近どの本が面白かったですか？',
+        createdAt: Date.now() - 3600000 * 5,
+        likes: 3,
+        authorId: 'sample-user-1'
+      },
+      {
+        id: 'sample-2',
+        nickname: 'エンジニア見習い',
+        bookTitle: 'リーダブルコード',
+        text: '変数名の付け方ひとつでコードの読みやすさが劇的に変わりますね。チーム開発している人にぜひおすすめしたい一冊です！',
+        createdAt: Date.now() - 3600000 * 2,
+        likes: 5,
+        authorId: 'sample-user-2'
+      }
+    ];
+
+    let readerMessages = [...sampleMessages];
+    let likedMessageIds = [];
+    const LOCAL_NICKNAME_KEY = 'bookshelf_reader_nickname';
+
+    // 起動時に保存済みのニックネームを読み込む
+    const nicknameEl = document.getElementById('readerNickname');
+    if (nicknameEl) {
+      try {
+        const savedNick = localStorage.getItem(LOCAL_NICKNAME_KEY);
+        if (savedNick) nicknameEl.value = savedNick;
+      } catch (e) {}
+    }
+
+    try {
+      const savedLikes = localStorage.getItem('bookshelf_liked_msgs');
+      if (savedLikes) likedMessageIds = JSON.parse(savedLikes);
+    } catch (e) {
+      likedMessageIds = [];
+    }
+
+    function saveLikedIds() {
+      try {
+        localStorage.setItem('bookshelf_liked_msgs', JSON.stringify(likedMessageIds));
+      } catch (e) {}
+    }
+
+    function setFormEnabled(enabled, message) {
+      const form = document.getElementById('commentForm');
+      const btn = document.getElementById('submitCommentBtn');
+      const notice = document.getElementById('feedStatus');
+      if (form) {
+        const inputs = form.querySelectorAll('input, textarea, select, button');
+        inputs.forEach(el => { el.disabled = !enabled; });
+        form.classList.toggle('opacity-60', !enabled);
+      }
+      if (btn) {
+        btn.classList.toggle('cursor-not-allowed', !enabled);
+      }
+      if (notice && message) {
+        notice.innerText = message;
+      }
+    }
+
+    function updateSyncStatus(isOnline, message) {
+      const dot = document.getElementById('syncStatusDot');
+      const text = document.getElementById('syncStatusText');
+      if (!dot || !text) return;
+
+      if (isOnline) {
+        dot.className = 'w-2 h-2 bg-emerald-300 rounded-full animate-pulse';
+        text.innerText = message || 'リアルタイム同期中（他の読者と共有）';
+        setFormEnabled(true, '最新順に表示中');
+      } else {
+        dot.className = 'w-2 h-2 bg-rose-400 rounded-full';
+        text.innerText = message || '共有サーバー未接続（オフライン）';
+        setFormEnabled(false, '共有サーバー未接続のため利用できません');
+      }
+    }
+
+    async function initCommunityFirebase() {
+      readerMessages = [];
+      renderReaderMessages();
+
+      try {
+        let firebaseConfig = null;
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          firebaseConfig = JSON.parse(__firebase_config);
+        } else if (customFirebaseConfig) {
+          firebaseConfig = customFirebaseConfig;
+        }
+
+        if (!firebaseConfig) {
+          document.getElementById('displayUserId').innerText = '未接続';
+          updateSyncStatus(false, '共有サーバーの設定がありません');
+          return;
+        }
+
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // 先に認証を完了させる (RULE 3)
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          if (user) {
+            document.getElementById('displayUserId').innerText = user.uid;
+            updateSyncStatus(true, 'リアルタイム同期中（他の読者と共有）');
+            subscribeToReaderMessages();
+          } else {
+            updateSyncStatus(false, '認証待ち...');
+          }
+        });
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        document.getElementById('displayUserId').innerText = '接続エラー';
+        updateSyncStatus(false, '共有サーバーへの接続に失敗しました');
+        renderReaderMessages();
+      }
+    }
+
+    function subscribeToReaderMessages() {
+      if (!db || !currentUser) return;
+
+      if (unsubscribeMessages) {
+        unsubscribeMessages();
+      }
+
+      // 公開データ用パス (RULE 1) とシンプルなクエリ (RULE 2)
+      const messagesCol = collection(db, 'artifacts', appId, 'public', 'data', 'reader_messages');
+
+      unsubscribeMessages = onSnapshot(
+        messagesCol,
+        (snapshot) => {
+          const fetched = [];
+          snapshot.forEach((docSnap) => {
+            fetched.push({ id: docSnap.id, ...docSnap.data() });
+          });
+
+          if (fetched.length === 0) {
+            readerMessages = [...sampleMessages];
+          } else {
+            fetched.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            readerMessages = fetched;
+          }
+          updateSyncStatus(true, 'リアルタイム同期中（他の読者と共有）');
+          renderReaderMessages();
+        },
+        (error) => {
+          console.error('Snapshot error:', error);
+          updateSyncStatus(false, '同期エラーが発生しました');
+          renderReaderMessages();
+        }
+      );
+    }
+
+    window.postReaderComment = async function(e) {
+      e.preventDefault();
+      if (!db || !currentUser) {
+        showToast('共有サーバーに接続されていないため投稿できません');
+        return;
+      }
+
+      const nicknameInput = document.getElementById('readerNickname');
+      const bookTitleInput = document.getElementById('commentBookTitle');
+      const textInput = document.getElementById('commentText');
+      const btn = document.getElementById('submitCommentBtn');
+
+      const nickname = nicknameInput.value.trim();
+      const bookTitle = bookTitleInput.value.trim();
+      const text = textInput.value.trim();
+
+      if (!nickname || !text) return;
+
+      // ニックネームをブラウザに記憶する
+      try {
+        localStorage.setItem(LOCAL_NICKNAME_KEY, nickname);
+      } catch (e) {}
+
+      btn.disabled = true;
+      btn.classList.add('opacity-70');
+
+      const newMsg = {
+        nickname,
+        bookTitle,
+        text,
+        createdAt: Date.now(),
+        likes: 0,
+        authorId: currentUser.uid
+      };
+
+      try {
+        const messagesCol = collection(db, 'artifacts', appId, 'public', 'data', 'reader_messages');
+        await addDoc(messagesCol, newMsg);
+
+        textInput.value = '';
+        bookTitleInput.value = '';
+        document.getElementById('myBookSelect').value = '';
+        showToast('読者広場にコメントを投稿しました！');
+      } catch (err) {
+        console.error('Post comment error:', err);
+        showToast('投稿に失敗しました。もう一度お試しください。');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70');
+      }
+    };
+
+    window.likeReaderMessage = async function(id, currentLikes) {
+      if (!db || !currentUser || id.startsWith('sample-')) {
+        showToast('共有サーバー未接続のためいいねできません');
+        return;
+      }
+
+      if (likedMessageIds.includes(id)) {
+        showToast('すでにいいね済みです');
+        return;
+      }
+
+      likedMessageIds.push(id);
+      saveLikedIds();
+
+      try {
+        const msgRef = doc(db, 'artifacts', appId, 'public', 'data', 'reader_messages', id);
+        await updateDoc(msgRef, { likes: (currentLikes || 0) + 1 });
+      } catch (err) {
+        console.error('Like error:', err);
+        // 失敗時はロールバック
+        likedMessageIds = likedMessageIds.filter(item => item !== id);
+        saveLikedIds();
+        showToast('いいねの更新に失敗しました');
+      }
+    };
+
+    window.deleteReaderMessage = async function(id) {
+      if (!db || !currentUser) {
+        showToast('共有サーバー未接続のため削除できません');
+        return;
+      }
+
+      try {
+        const msgRef = doc(db, 'artifacts', appId, 'public', 'data', 'reader_messages', id);
+        await deleteDoc(msgRef);
+        showToast('コメントを削除しました');
+      } catch (err) {
+        console.error('Delete message error:', err);
+        showToast('削除に失敗しました');
+      }
+    };
+
+    function formatRelativeTime(timestamp) {
+      if (!timestamp) return 'たった今';
+      const diff = Math.floor((Date.now() - timestamp) / 1000);
+      if (diff < 60) return 'たった今';
+      if (diff < 3600) return `${Math.floor(diff / 60)}分前`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)}時間前`;
+      const d = new Date(timestamp);
+      return `${d.getMonth() + 1}/${d.getDate()}`;
+    }
+
+    function renderReaderMessages() {
+      const listEl = document.getElementById('messagesList');
+      const emptyEl = document.getElementById('emptyMessagesState');
+      const badgeEl = document.getElementById('msgCountBadge');
+
+      if (badgeEl) {
+        badgeEl.innerText = readerMessages.length;
+      }
+
+      if (!listEl) return;
+      listEl.innerHTML = '';
+
+      if (readerMessages.length === 0) {
+        emptyEl.classList.remove('hidden');
+        return;
+      } else {
+        emptyEl.classList.add('hidden');
+      }
+
+      const myUid = currentUser ? currentUser.uid : 'local-guest';
+
+      readerMessages.forEach((msg) => {
+        const isMine = msg.authorId === myUid;
+        const isLiked = likedMessageIds.includes(msg.id);
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3 transition-all hover:border-indigo-200';
+
+        const safeNick = escapeHtml(msg.nickname || '匿名読者');
+        const safeBook = msg.bookTitle ? escapeHtml(msg.bookTitle) : '';
+        const safeText = escapeHtml(msg.text || '');
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center space-x-2.5">
+              <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-indigo-500 to-violet-500 text-white font-bold text-sm flex items-center justify-center shrink-0">
+                ${safeNick.charAt(0)}
+              </div>
+              <div>
+                <div class="flex items-center space-x-2">
+                  <span class="font-bold text-slate-900 text-sm sm:text-base">${safeNick}</span>
+                  ${isMine ? '<span class="text-[11px] bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full font-semibold">あなた</span>' : ''}
+                </div>
+                <p class="text-xs text-slate-400">${formatRelativeTime(msg.createdAt)}</p>
+              </div>
+            </div>
+            ${isMine ? `
+              <button type="button" onclick="deleteReaderMessage('${msg.id}')" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="削除">
+                <i class="fa-solid fa-trash-can text-sm"></i>
+              </button>
+            ` : ''}
+          </div>
+
+          ${safeBook ? `
+            <div class="inline-flex items-center space-x-1.5 bg-slate-100 text-slate-700 px-3 py-1 rounded-lg text-xs sm:text-sm font-medium">
+              <i class="fa-solid fa-book text-indigo-500"></i>
+              <span>${safeBook}</span>
+            </div>
+          ` : ''}
+
+          <p class="text-sm sm:text-base text-slate-700 leading-relaxed whitespace-pre-wrap">${safeText}</p>
+
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+            <button type="button" onclick="likeReaderMessage('${msg.id}', ${msg.likes || 0})" ${isLiked ? 'disabled' : ''} class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors ${isLiked ? 'bg-rose-50 text-rose-600 cursor-default' : 'text-slate-600 hover:text-rose-600 hover:bg-rose-50'}">
+              <i class="fa-solid fa-heart text-rose-500"></i>
+              <span>${isLiked ? 'いいね済み' : 'いいね'} (${msg.likes || 0})</span>
+            </button>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    initCommunityFirebase();
+  </script>
+
+</body>
+</html>
